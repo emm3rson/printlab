@@ -1,0 +1,8 @@
+{
+  "name": "Bambu Lab A1 / 0.4 mm",
+  "bed_mm": [256, 256, 256],
+  "nozzle_mm": 0.4,
+  "layer_height_mm": 0.2,
+  "brim_allowance_mm": 0,
+  "note": "Alternative for the full-size A1, not the A1 mini. Layer height and brim allowance are editable working settings. Check actual plate exclusions, adhesion, material, and supports. This is not a complete slicer preset."
+}

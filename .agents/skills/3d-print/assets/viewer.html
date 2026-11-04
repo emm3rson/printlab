@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model</title>
+<style>
+:root{color-scheme:light;--paper:#f8f8f8;--ink:#181818;--muted:#777;--line:#dedede;--accent:#222;--surface:rgba(255,255,255,.96)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--ink);background:var(--paper);font-family:Segoe UI,system-ui,sans-serif;overflow:hidden}button,input{font:inherit}button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:4px}button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.viewer{height:100vh;height:100dvh;position:relative;isolation:isolate;background:var(--paper)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-5px!important}canvas:active{cursor:grabbing}
+.header{position:absolute;inset:0 0 auto;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}.identity{display:flex;align-items:center;gap:11px}.mark{width:23px;height:23px;fill:none;stroke:#777;stroke-width:1.25;stroke-linejoin:round}h1{font-size:14px;font-weight:550;letter-spacing:-.15px;margin:0}.header button{pointer-events:auto}.icon-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border:1px solid transparent;background:transparent;border-radius:2px;color:#777}.icon-button:hover{background:#eee;color:var(--ink)}.icon-button[aria-expanded=true]{background:#eee;color:var(--ink)}
+.dock{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:4px 10px 4px 7px;border:1px solid #dedede;border-radius:3px;background:var(--surface);box-shadow:0 2px 8px #00000004;backdrop-filter:blur(16px);z-index:3;white-space:nowrap}.views{display:flex;gap:3px}.view-button{display:flex;gap:7px;align-items:center;border:1px solid transparent;background:transparent;color:#707070;border-radius:1px;padding:5px 11px;font-size:12px;font-weight:500;line-height:18px}.view-button:hover{background:#f0f0f0;color:var(--ink)}.view-button[aria-pressed=true]{background:#222;color:#fff;border-color:#222}.divider{height:24px;width:1px;background:var(--line);flex:none}.explode{display:flex;align-items:center;gap:12px;padding:0 4px}.explode label{font-size:12px;color:#777}.explode input{appearance:none;-webkit-appearance:none;width:96px;height:20px;background:transparent;cursor:pointer;margin:0;--fill:0%}.explode input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#333 0 var(--fill),#dedede var(--fill) 100%);border-radius:3px}.explode input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;margin-top:-4px;border-radius:50%;background:#222;border:2px solid #fff;box-shadow:0 0 0 1px #b5b5b5}.explode input::-moz-range-track{height:3px;background:#dedede}.explode input::-moz-range-thumb{width:9px;height:9px;background:#222;border:2px solid #fff;border-radius:50%}.dock .icon-button{width:28px;height:28px}.hint{position:absolute;bottom:47px;left:30px;font-size:11px;color:#999;pointer-events:none;transition:opacity .2s}.hint.dismissed{opacity:0}.panel{position:absolute;right:30px;top:76px;width:248px;padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:3px;box-shadow:0 4px 14px #00000006;z-index:4}.panel[hidden]{display:none}.panel h2{font-size:12px;font-weight:550;margin:0 0 16px}.panel dl{margin:0;display:grid;grid-template-columns:1fr auto;row-gap:12px;font-size:12px}.panel dt{color:var(--muted)}.panel dd{margin:0;font-variant-numeric:tabular-nums}.error{position:absolute;inset:0;display:grid;place-content:center;font-size:14px;text-align:center;padding:24px}.error[hidden]{display:none}
+@media(max-width:1000px){.hint{bottom:102px;left:50%;transform:translateX(-50%);white-space:nowrap}}@media(max-width:600px){.header{padding:18px 18px}.dock{bottom:20px;gap:8px;padding:4px;max-width:calc(100% - 24px);border-radius:3px}.view-button{padding:5px 8px;gap:0}.view-button span{display:none}.explode{gap:9px;padding:0 2px}.explode input{width:72px}.explode label{font-size:11px}.divider{height:20px}.hint{bottom:88px;font-size:10px}.panel{right:18px;top:65px}.mark{width:21px;height:21px}}
+@media(max-width:420px){.dock{gap:6px}.view-button{padding:5px 6px}.view-button svg{width:16px;height:16px}.explode{gap:6px;padding:0}.explode input{width:40px}}
+.gizmo{position:absolute;right:24px;bottom:24px;width:84px;height:84px;pointer-events:none;z-index:2}.gizmo line{stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.gizmo text{fill:currentColor;font-size:10px;font-weight:600;text-anchor:middle;dominant-baseline:central}.gizmo .axis-label{fill:var(--paper)}
+@media(max-width:600px){.gizmo{right:12px;bottom:80px;width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="viewer" aria-label="3D model viewer">
+<canvas id="model" tabindex="0" aria-label="3D model. Drag to rotate. Use arrow keys to rotate, plus or minus to zoom."></canvas>
+<header class="header"><div class="identity"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/></svg><h1 id="title"></h1></div><button id="info" class="icon-button" aria-label="Model details" title="Model details" aria-expanded="false" aria-controls="details"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="M12 11v5m0-8v.1"/></svg></button></header>
+<section id="details" class="panel" hidden aria-label="Model details"><h2>Model details</h2><dl id="specs"></dl></section>
+<div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+<svg id="gizmo" class="gizmo" viewBox="0 0 84 84" role="img" aria-label="Model orientation: X, Y, Z axes" hidden><circle cx="42" cy="42" r="2" fill="#999"/><g id="gizmoAxes"></g></svg>
+<nav class="dock" aria-label="Model controls"><div class="views" aria-label="Views"><button class="view-button" data-view="iso" aria-pressed="true" title="Isometric view" aria-label="Isometric view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Iso</span></button><button class="view-button" data-view="top" aria-pressed="false" title="Top view" aria-label="Top view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M4.5 8h15"/></svg><span>Top</span></button><button class="view-button" data-view="side" aria-pressed="false" title="Side view" aria-label="Side view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M8 4.5v15"/></svg><span>Side</span></button><button class="view-button" data-view="bottom" aria-pressed="false" title="Bottom view" aria-label="Bottom view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M4.5 16h15"/></svg><span>Bottom</span></button></div><div class="divider"></div><div class="explode" id="explodeControl"><label for="explode">Explode</label><input id="explode" type="range" min="0" max="100" value="0" aria-valuetext="Assembled"></div><div class="divider" id="explodeDivider"></div><button id="reset" class="icon-button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7.2M4 4v6h6"/></svg></button></nav>
+<div class="error" id="error" hidden role="alert"></div>
+</main>
+<script id="model-data" type="application/json">__MODEL_DATA__</script>
+<script>
+'use strict';
+// The viewer consumes only model data: title, optional details, and mesh parts.
+// Each part supplies vertices, faces, color, and an optional explode vector.
+const model=JSON.parse(document.getElementById('model-data').textContent);
+document.getElementById('title').textContent=model.title||'Model';document.title=model.title||'Model';
+for(const [name,value] of Object.entries(model.details||{})){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;document.getElementById('specs').append(dt,dd)}
+if(!Object.keys(model.details||{}).length)document.getElementById('info').hidden=true;
+const info=document.getElementById('info'),panel=document.getElementById('details');
+function closeDetails(){panel.hidden=true;info.setAttribute('aria-expanded','false')}
+info.onclick=()=>{panel.hidden=!panel.hidden;info.setAttribute('aria-expanded',String(!panel.hidden))};
+document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!info.contains(e.target))closeDetails()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetails();info.focus()}});
+const parts=model.parts,canvas=document.getElementById('model'),gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true});
+function start(){
+if(!gl)throw new Error('3D rendering is unavailable. Open this viewer in a browser with WebGL enabled.');
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+for(const p of parts)for(const v of p.vertices)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i])}
+const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)),1e-6);
+const meshes=parts.map(p=>({color:p.color||[.72,.72,.72],explode:p.explode||[0,0,0],triangles:p.faces.map(f=>{const v=f.map(i=>p.vertices[i].map((n,j)=>(n-center[j])/radius)),n=cross(v[1].map((a,i)=>a-v[0][i]),v[2].map((a,i)=>a-v[0][i])),len=Math.hypot(...n)||1;return{v,n:n.map(a=>a/len)}})}));
+let canExplode=parts.length>1&&meshes.some(p=>p.explode.some(n=>n));
+// Reserve space for both endpoints once. A fixed camera scale makes separation
+// a translation only, so parts never appear to shrink as the slider moves.
+let fit=1;
+if(canExplode)for(const p of parts)for(const v of p.vertices){
+const q=v.map((n,i)=>(n-center[i])/radius),offset=p.explode||[0,0,0];
+fit=Math.max(fit,Math.hypot(...q),Math.hypot(...q.map((n,i)=>n+offset[i])));
+}
+// Weld coincident STL vertices for adjacency; draw boundaries and sharp creases,
+// never coplanar triangle diagonals or the facets of a smooth curve.
+for(const p of meshes){
+const edges=new Map(),crease=Math.cos(Math.PI/6);
+for(const t of p.triangles)for(let i=0;i<3;i++){
+const a=t.v[i],b=t.v[(i+1)%3],ka=a.join(','),kb=b.join(','),key=ka<kb?ka+'|'+kb:kb+'|'+ka;
+const edge=edges.get(key);if(edge){edge.count++;if(dot(edge.n,t.n)<crease)edge.sharp=true}else edges.set(key,{a,b,n:t.n,count:1,sharp:false});
+}
+p.edges=[...edges.values()].filter(e=>e.count===1||e.sharp);
+}
+for(const id of ['explodeControl','explodeDivider'])document.getElementById(id).hidden=!canExplode;
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error('Unable to render this model.');return s}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 position;attribute vec3 color;varying vec3 vColor;void main(){gl_Position=vec4(position,1.0);vColor=color;}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}'));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('Unable to render this model.');gl.useProgram(program);
+const pb=gl.createBuffer(),cb=gl.createBuffer(),pl=gl.getAttribLocation(program,'position'),cl=gl.getAttribLocation(program,'color');gl.enableVertexAttribArray(pl);gl.enableVertexAttribArray(cl);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+const views={iso:[-Math.PI/4,Math.atan(1/Math.sqrt(2))],top:[-Math.PI/2,Math.PI/2],side:[-Math.PI/2,0],bottom:[-Math.PI/2,-Math.PI/2]};
+let [yaw,pitch]=views.iso;let zoom=1,explosion=0,pan=[0,0],frame=0;const pointers=new Map();let pinch=0;
+const slider=document.getElementById('explode'),hint=document.getElementById('hint');
+const gizmo=document.getElementById('gizmo'),gizmoAxes=document.getElementById('gizmoAxes');
+const axes=['X','Y','Z'].map((label,i)=>{const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.style.color=['#ae6868','#6b916e','#6689ae'][i];group.innerHTML='<line x1="42" y1="42"/><circle class="axis-label" r="8"/><text>'+label+'</text>';gizmoAxes.append(group);return{group,i}});
+function drawGizmo(view,right,up){
+// Use the model's camera basis, independent of pan, zoom, and separation.
+for(const {group,i} of [...axes].sort((a,b)=>view[a.i]-view[b.i])){const x=42+right[i]*27,y=42-up[i]*27;group.style.opacity=view[i]<-.01?'.55':'1';const [line,circle,text]=group.children;line.setAttribute('x2',x);line.setAttribute('y2',y);circle.setAttribute('cx',x);circle.setAttribute('cy',y);text.setAttribute('x',x);text.setAttribute('y',y);gizmoAxes.append(group)}
+gizmo.removeAttribute('hidden');
+}
+function dismissHint(){hint.classList.add('dismissed')}
+function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+function active(name){for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name))}
+function draw(){
+const {width:w,height:h}=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(!cw||!ch)return;
+if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+const view=[Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)],right=[-Math.sin(yaw),Math.cos(yaw),0],up=cross(view,right),scale=Math.min(w*.51,h*.46)*zoom/fit,light=[-.3,-.4,pitch>=0?.86:-.86],positions=[],colors=[];
+for(const p of meshes){const shift=p.explode.map(n=>n*explosion);for(const t of p.triangles){const intensity=.62+.38*Math.max(0,dot(t.n,light)),color=p.color.map(v=>Math.min(1,v*intensity+.035));for(const v of t.v){const q=v.map((n,i)=>n+shift[i]);positions.push(2*(dot(q,right)*scale+pan[0])/w,2*(dot(q,up)*scale+pan[1]+12)/h,-dot(q,view)/8);colors.push(...color)}}}
+function render(mode){gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(pl,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(colors),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(cl,3,gl.FLOAT,false,0,0);gl.drawArrays(mode,0,positions.length/3)}
+// Offset faces slightly so their own edges remain visible without z-fighting.
+// Depth testing still hides edges behind walls and assembled parts.
+gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);render(gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);
+positions.length=0;colors.length=0;
+for(const p of meshes){const shift=p.explode.map(n=>n*explosion),color=p.color.map(v=>v*.76);for(const e of p.edges)for(const v of [e.a,e.b]){const q=v.map((n,i)=>n+shift[i]);positions.push(2*(dot(q,right)*scale+pan[0])/w,2*(dot(q,up)*scale+pan[1]+12)/h,-dot(q,view)/8);colors.push(...color)}}
+render(gl.LINES);
+drawGizmo(view,right,up);
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{[yaw,pitch]=views[b.dataset.view];pan=[0,0];active(b.dataset.view);dismissHint();schedule()};
+slider.oninput=()=>{explosion=Number(slider.value)/100;slider.style.setProperty('--fill',slider.value+'%');slider.setAttribute('aria-valuetext',explosion?slider.value+'% separated':'Assembled');dismissHint();schedule()};
+document.getElementById('reset').onclick=()=>{[yaw,pitch]=views.iso;zoom=1;explosion=0;pan=[0,0];slider.value=0;slider.style.setProperty('--fill','0%');slider.setAttribute('aria-valuetext','Assembled');active('iso');schedule()};
+canvas.onpointerdown=e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);dismissHint();if(pointers.size===2){const p=[...pointers.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}};
+canvas.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const p=[...pointers.values()],distance=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch>1)zoom=Math.max(.35,Math.min(4,zoom*distance/pinch));pinch=distance}else if(e.shiftKey){pan[0]+=e.clientX-last[0];pan[1]-=e.clientY-last[1]}else{yaw-=(e.clientX-last[0])*.007;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-last[1])*.007));active('')}schedule()};
+for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);pinch=0});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));dismissHint();schedule()},{passive:false});
+canvas.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.1;if(e.key==='ArrowRight')yaw+=.1;if(e.key==='ArrowUp')pitch=Math.min(Math.PI/2,pitch+.1);if(e.key==='ArrowDown')pitch=Math.max(-Math.PI/2,pitch-.1);if(e.key==='+'||e.key==='=')zoom=Math.min(4,zoom*1.1);if(e.key==='-')zoom=Math.max(.35,zoom/1.1);active('');dismissHint();schedule()};
+new ResizeObserver(schedule).observe(canvas);schedule();
+}
+try{start()}catch(e){const error=document.getElementById('error');error.textContent=e.message;error.hidden=false;document.querySelector('.dock').hidden=true}
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+---
+name: 3d-print
+description: Create or revise printable 3D models, including dimensioned parts, assemblies, reliefs, multicolor objects, and organic meshes. Use when invoked for modeling or printing tasks.
+---
+
+# 3D Print
+
+Run commands from the repository root (`../../..` from this file). Command details and the manifest contract are in [workflow.md](../../../docs/workflow.md).
+
+## 1. Clarify
+
+Ask only about unknowns that change geometry or printing: critical dimensions, fit, loads, intended use. Defaults: mm, Bambu Lab A1 mini (180 mm cube), 0.4 mm nozzle, 0.2 mm layers.
+
+## 2. Model
+
+- `.\printlab.ps1 new <slug>`, then put requirements in `spec.json`, references in `inputs/`, and geometry in `model.py`.
+- `build(spec, project_dir)` returns a manifest. `printlab.modeling` provides `polygons`, `extrude`, and `part`.
+- Choose the engine per task: trimesh/shapely by default, CadQuery for dimensioned interfaces, Blender for organic forms, svgpathtools for SVG input. Keep the source editable.
+- Use the fewest practical parts. Design for supports, overhangs, first layer, clearances, and insertion paths. Never scale a whole model to fix a joint tolerance. Suggest a fit test only when it prevents a costly failure.
+- Declare expected shells, size, and overlap checks in the manifest. Write any design-specific checks (clearance, minimum feature, support) to `work/design-checks.json`.
+
+## 3. Review
+
+- `.\printlab.ps1 dev projects/<slug>` builds, validates, previews, and watches. It returns `url`, `ready`, `summary`, or `error`. Fix errors by editing source; the watcher rebuilds.
+- When `ready` is true, open the URL in an available browser. Inspect Iso, Top, Side, and Bottom views and the explode slider for assemblies. Reuse the tab; it reloads after each rebuild.
+- If the browser is unavailable, show `outputs/review.png` and say the browser check was not possible. If browser access is denied, stop and ask the user to resolve access.
+- Never claim a visual check you did not perform.
+
+## 4. Hand off
+
+- Tell the user to choose STL or 3MF and click **Approve & export** in the viewer. Never click it or call its endpoint yourself.
+- Read `dev projects/<slug> --status`. `approved` and `export.files` report the validated deliverables in `outputs/`. Do not export again.
+- Without a browser: get explicit chat approval, then run `approve` and `export --format stl|3mf`.
+- Any source change invalidates approval and requires a fresh review.
+
+## 5. Deliver
+
+- Default to one STL per unique part. Use 3MF for multicolor or when the user asks. Give separate printable objects different `object` names; give color regions of one object the same name.
+- Report orientation, quantity, assembly steps, checks run, and real limitations. Validation does not prove support-free printing, fit, strength, or slicer behavior, and no Bambu Studio slice was performed unless you did it.
+- Do not add extra formats, renders, guides, or duplicate files.

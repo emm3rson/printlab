@@ -1,0 +1,6 @@
+interface:
+  display_name: "3D Print"
+  short_description: "Printable CAD and mesh models with checked exports"
+  default_prompt: "Use $3d-print to create or revise a printable model using this workspace's shared tools."
+policy:
+  allow_implicit_invocation: true

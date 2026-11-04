@@ -1,0 +1,26 @@
+[project]
+name = "printlab"
+version = "0.1.0"
+description = "Shared utilities for printable CAD and mesh projects"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=2,<3", "trimesh>=4,<6", "manifold3d>=3,<4", "mapbox-earcut>=2,<3", "shapely>=2,<3", "pillow>=11,<13", "lib3mf>=2.4,<3", "networkx>=3,<4"]
+
+[project.optional-dependencies]
+cad = ["cadquery>=2.6,<3"]
+svg = ["svgpathtools>=1.7,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pyyaml>=6,<7"]
+
+[project.scripts]
+printlab = "printlab.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+cache-dir = ".cache/uv"

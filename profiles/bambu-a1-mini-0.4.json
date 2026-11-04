@@ -1,0 +1,10 @@
+{
+  "name": "Bambu Lab A1 mini / 0.4 mm",
+  "bed_mm": [180, 180, 180],
+  "nozzle_mm": 0.4,
+  "layer_height_mm": 0.2,
+  "first_layer_height_mm": 0.2,
+  "brim_allowance_mm": 0,
+  "source_url": "https://bambulab.com/en/a1-mini/tech-specs",
+  "note": "180 mm XYZ is the hardware build volume. The 0.4 mm nozzle is the included size; confirm the installed nozzle. Layer and first-layer heights of 0.2 mm are editable working defaults, not hardware limits. Zero brim allowance reserves no extra space. Actual plate exclusions, supports, brim and purge tower placement require slicing. This is not a Bambu Studio preset."
+}
