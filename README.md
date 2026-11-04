@@ -1,31 +1,50 @@
 # Printlab
 
-A local workspace for making printable 3D models with a coding agent. Each model keeps its requirements and editable source in its own folder. Shared tools build and validate the geometry, show a live preview, and export approved models as STL or 3MF.
+Printlab brings structure to the way you make printable 3D models with a coding agent. Describe what you need, work through the design with your agent, and review the model in a shared viewer before exporting it for your slicer.
+
+It gives each model a place for its requirements, reference files, and editable source. The same tools build and check models across projects, and the viewer reloads as the agent makes changes. This makes it easier to revisit a design, spot problems, and iterate without starting a new workflow for every model.
+
+You can still use tools such as Blender or CadQuery when they suit the design. Printlab provides the surrounding workflow: project structure, validation, preview, and an explicit review before export. Its checks help catch geometry and declared size issues, but they do not replace your judgment or a slicer.
 
 ## Get started
 
-You need Windows, PowerShell, [uv](https://docs.astral.sh/uv/getting-started/installation/), and a coding agent that can work with local files. The setup script installs the project's Python version and dependencies into this workspace.
+You need Windows, PowerShell, [uv](https://docs.astral.sh/uv/getting-started/installation/), and a coding agent that can work with local files. Clone this repository, open a terminal in the folder, and run:
 
 ```powershell
 .\setup.ps1
+```
+
+The setup script installs the project's Python version and dependencies into this workspace. For optional modeling tools, run `.\setup.ps1 -Cad` for CadQuery or `.\setup.ps1 -Svg` for SVG support.
+
+## A typical session
+
+1. Start a new session in a coding agent such as Codex or Claude Code, with the cloned repository as the working folder. The agent should read [AGENTS.md](AGENTS.md); point it there if it does not. For agents that support skills, invoke the included [3d-print skill](.agents/skills/3d-print/SKILL.md), or ask the agent to follow that file.
+2. Describe the object and any dimensions or constraints you already know. For example:
+
+   > Use the 3d-print skill to make a desk cable clip for a 6 mm cable. It should screw onto the underside of a desk and print on an A1 mini. Ask me about any dimensions you need before modeling.
+
+3. Your agent can ask about details that affect the design, such as fit, load, and mounting dimensions. It then creates a project under `projects/`, builds the model, and opens the local preview. You can give feedback and refine it together; the viewer rebuilds and reloads when the source changes.
+4. Inspect the model in the viewer, including its different views and exploded assembly view when applicable. Once you are satisfied, choose STL or 3MF and click **Approve & export**. Changes after approval require a fresh review.
+5. Open the exported files in your slicer, choose your printer and material settings, and check the result before printing.
+
+You can also create and preview a project yourself:
+
+```powershell
 .\printlab.ps1 new bracket
 .\printlab.ps1 dev projects/bracket
 ```
 
-Open the URL returned by `dev`. Tell your agent what you want to make and point it to `AGENTS.md` if it does not read that file automatically. The agent can update `spec.json` and `model.py`; the viewer rebuilds and reloads as they change.
+Open the URL returned by `dev`. The local preview server can watch multiple projects; use `.\printlab.ps1 dev --status` to see them and `.\printlab.ps1 dev --stop` to stop it.
 
-Inspect the model before choosing STL or 3MF and clicking **Approve & export**. Approval applies to the current source and is invalidated by changes. Choose your printer, material, and slicer settings separately.
+## Projects and printer settings
 
-## How it works
+Each project keeps its requirements in `spec.json`, references in `inputs/`, and editable geometry in `model.py`. These files can be tracked in Git; generated `work/` and `outputs/` are ignored.
 
-- Each project lives in `projects/<slug>/`. Its source and inputs can be tracked in Git; generated `work/` and `outputs/` are ignored.
-- The default profile is a Bambu Lab A1 mini with a 0.4 mm nozzle. Change `profiles/settings.json` or set a profile in a model manifest for your printer.
-- The local preview server can watch multiple projects. Run `.\printlab.ps1 dev --status` to see them or `.\printlab.ps1 dev --stop` to stop it.
-- Run `.\setup.ps1 -Cad` for CadQuery or `.\setup.ps1 -Svg` for SVG support when needed.
-
-See [the workflow reference](docs/workflow.md) for commands, the model manifest, validation, and troubleshooting. The included [agent skill](.agents/skills/3d-print/SKILL.md) describes the modeling and review workflow.
+The default profile is a Bambu Lab A1 mini with a 0.4 mm nozzle. Change `profiles/settings.json` or set a profile in a model manifest for your printer, and tell your agent which printer you use. The skill also lists its default printer and can be adjusted for your setup.
 
 Validation checks geometry and declared constraints. It does not prove fit, strength, support requirements, or slicer behavior. Review and slice each model before printing.
+
+See [the workflow reference](docs/workflow.md) for commands, the model manifest, validation, and troubleshooting.
 
 ## License
 
