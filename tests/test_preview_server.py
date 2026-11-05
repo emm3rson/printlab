@@ -112,6 +112,37 @@ def test_routes_restrict_files_projects_and_cross_origin_posts(server):
         PreviewServer(server.root, server.server_port)
 
 
+def test_open_outputs_requires_current_approval_and_same_origin(server, monkeypatch):
+    p = model(server.root, 'part')
+    state = dev(p, server.server_port, root=server.root)
+    url = state['url'] + 'open-outputs'
+    origin = f'http://127.0.0.1:{server.server_port}'
+    def post(origin_header=None):
+        headers = {'Content-Type': 'application/json'}
+        if origin_header is not None:
+            headers['Origin'] = origin_header
+        return urlopen(Request(url, data=b'{}', headers=headers))
+    for bad_origin in (None, 'https://example.com'):
+        with pytest.raises(HTTPError) as err:
+            post(bad_origin)
+        assert err.value.code == 403
+    with pytest.raises(HTTPError) as err:
+        post(origin)
+    assert err.value.code == 409
+    request(server.server_port, '/projects/part/approve-export', {'revision': state['revision'], 'format': 'stl'})
+    if __import__('os').name == 'nt':
+        opened = []
+        monkeypatch.setattr('printlab.preview_server.os.startfile', opened.append)
+        with post(origin) as response:
+            assert response.status == 200
+        assert opened == [str((p / 'outputs').resolve())]
+        (p / 'model.py').write_text(STARTER + '\n# changed')
+        with pytest.raises(HTTPError) as err:
+            post(origin)
+        assert err.value.code == 409
+        assert len(opened) == 1
+
+
 def test_preview_missing_metadata_reuses_valid_snapshot_and_approval(server):
     p = model(server.root, 'part')
     assert dev(p, server.server_port, root=server.root)['ready']

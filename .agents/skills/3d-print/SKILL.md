@@ -13,17 +13,19 @@ Ask only about unknowns that change geometry or printing: critical dimensions, f
 
 ## 2. Model
 
+- Use [3d-print-optimize](../3d-print-optimize/SKILL.md) for a light material and print-time economy pass during creation and revision, with deeper analysis when optimization is requested. Preserve function, fit, and visual intent; keep slicer suggestions in chat.
 - `.\printlab.ps1 new <slug>`, then put requirements in `spec.json`, references in `inputs/`, and geometry in `model.py`.
 - `build(spec, project_dir)` returns a manifest. `printlab.modeling` provides `polygons`, `extrude`, and `part`.
 - Choose the engine per task: trimesh/shapely by default, CadQuery for dimensioned interfaces, Blender for organic forms, svgpathtools for SVG input. Keep the source editable.
 - Use the fewest practical parts. Design for supports, overhangs, first layer, clearances, and insertion paths. Never scale a whole model to fix a joint tolerance. Suggest a fit test only when it prevents a costly failure.
+- For assemblies, set `explode` to follow the intended removal direction and travel. Sliding parts should move along their guides; lift-off parts should lift clear. See workflow.md for preview limits and examples.
 - Declare expected shells, size, and overlap checks in the manifest. Write any design-specific checks (clearance, minimum feature, support) to `work/design-checks.json`.
 
 ## 3. Review
 
 - `.\printlab.ps1 dev projects/<slug>` builds, validates, previews, and watches. It returns `url`, `ready`, `summary`, or `error`. Fix errors by editing source; the watcher rebuilds.
-- When `ready` is true, open the URL in an available browser. Inspect Iso, Top, Side, and Bottom views and the explode slider for assemblies. Reuse the tab; it reloads after each rebuild.
-- If the browser is unavailable, show `outputs/review.png` and say the browser check was not possible. If browser access is denied, stop and ask the user to resolve access.
+- When `ready` is true, open the URL in an available browser. Inspect Iso, Top, Side, and Bottom views. For assemblies, inspect the explode slider at closed, intermediate, and fully separated positions for sensible direction, clearance, and travel. Reuse the tab; it reloads after each rebuild.
+- If the browser is unavailable, show `outputs/review.png` and say the browser check was not possible. After a browser permission denial, stop; do not try other ports or origins.
 - Never claim a visual check you did not perform.
 
 ## 4. Hand off

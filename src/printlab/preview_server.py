@@ -283,6 +283,25 @@ class PreviewHandler(BaseHTTPRequestHandler):
             self.send({'stopped': True})
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
+        folder_action = re.fullmatch(r'/projects/([a-z0-9]+(?:-[a-z0-9]+)*)/open-outputs', self.path)
+        if folder_action:
+            if origin != f'http://127.0.0.1:{self.server.server_port}':
+                self.send_error(403)
+                return
+            try:
+                slug = folder_action[1]
+                if slug not in self.server.projects or not self.server.state(slug).get('approved'):
+                    raise ValueError('Review and export the current model first.')
+                if os.name != 'nt':
+                    raise ValueError('Opening the output folder is supported on Windows only.')
+                folder = (self.server.projects[slug]['path'] / 'outputs').resolve()
+                if folder.parent != self.server.projects[slug]['path'].resolve() or not folder.is_dir():
+                    raise ValueError('Output folder is unavailable.')
+                os.startfile(str(folder))
+                self.send({'opened': True})
+            except (OSError, ValueError, KeyError) as exc:
+                self.send({'error': str(exc)}, code=409)
+            return
         action = re.fullmatch(r'/projects/([a-z0-9]+(?:-[a-z0-9]+)*)/approve-export', self.path)
         if self.path == '/register' or action:
             try:

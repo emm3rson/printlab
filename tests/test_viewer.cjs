@@ -53,7 +53,7 @@ test('exploding translates parts without changing scale or recentering', () => {
       // Every vertex in a rigid part must receive exactly the same translation.
       assert.ok(Math.abs((separated[i]-assembled[i])-(separated[anchor]-assembled[anchor])) < 1e-6);
       assert.ok(Math.abs(halfway[i]-(assembled[i]+separated[i])/2) < 1e-6);
-      if(axis<2) assert.ok(Math.abs(separated[i])<1, 'full separation stays in frame');
+      if(axis<2) assert.ok(Math.abs(assembled[i])<1, 'assembled model stays in frame');
     }
   }
   get('reset').onclick();

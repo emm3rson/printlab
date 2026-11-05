@@ -9,6 +9,7 @@
     .review-controls :disabled{opacity:.45;cursor:default}
     #export-result{position:fixed;top:76px;right:30px;box-sizing:border-box;width:max-content;max-width:min(340px,calc(100% - 36px));padding:14px 44px 14px 16px;overflow-wrap:anywhere;background:#fff;border:1px solid #dedede;font:12px/1.6 Segoe UI,system-ui,sans-serif;z-index:5}
     #export-result a{display:block;color:#222;text-underline-offset:3px}
+    #export-result .open-folder{display:block;margin:8px 0 0;padding:5px 8px;background:#f8f8f8;border:1px solid #bbb;color:#222;cursor:pointer;font:inherit}
     #export-result .dismiss{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:transparent;color:#555;font:20px/1 system-ui;cursor:pointer}
     #export-result .dismiss:focus-visible{outline:2px solid #222;outline-offset:2px}
     #live-status{position:fixed;top:76px;left:30px;z-index:10;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(380px,calc(100% - 60px));max-height:40vh;overflow:auto;padding:10px 13px;border:1px solid #dedede;border-radius:3px;background:#fff;color:#444;box-shadow:0 3px 12px #0000000a;font:12px/1.5 Segoe UI,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -73,6 +74,21 @@
         link.textContent = file.name + (file.quantity > 1 ? ' · print ' + file.quantity : '');
         result.append(link);
       }
+      const folder = document.createElement('button');
+      folder.type = 'button';
+      folder.className = 'open-folder';
+      folder.textContent = 'Open output folder';
+      folder.onclick = async () => {
+        folder.disabled = true;
+        try {
+          const response = await fetch('open-outputs', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Could not open output folder.');
+        } catch (error) {
+          folder.textContent = error.message;
+        } finally { folder.disabled = false; }
+      };
+      result.append(folder);
       dismissControl();
       result.hidden = false;
     } else if (!state.approved && shownExport) {

@@ -27,6 +27,10 @@ The setup script installs the project's Python version and dependencies into thi
 4. Inspect the model in the viewer, including its different views and exploded assembly view when applicable. Once you are satisfied, choose STL or 3MF and click **Approve & export**. Changes after approval require a fresh review.
 5. Open the exported files in your slicer, choose your printer and material settings, and check the result before printing.
 
+For assemblies, the exploded view illustrates how parts separate. Review the closed, intermediate, and separated positions; the preview does not simulate joints or detect collisions. After export, **Open output folder** provides quick access to the approved files on Windows.
+
+The included [3d-print-optimize skill](.agents/skills/3d-print-optimize/SKILL.md) guides the agent to consider filament and print time alongside the part's intended use, fit, and appearance. It can suggest slicer settings in chat; actual material and time savings need a comparable slicer estimate.
+
 You can also create and preview a project yourself:
 
 ```powershell

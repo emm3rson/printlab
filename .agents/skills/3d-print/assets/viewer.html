@@ -48,12 +48,12 @@ for(const p of parts)for(const v of p.vertices)for(let i=0;i<3;i++){lo[i]=Math.m
 const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)),1e-6);
 const meshes=parts.map(p=>({color:p.color||[.72,.72,.72],explode:p.explode||[0,0,0],triangles:p.faces.map(f=>{const v=f.map(i=>p.vertices[i].map((n,j)=>(n-center[j])/radius)),n=cross(v[1].map((a,i)=>a-v[0][i]),v[2].map((a,i)=>a-v[0][i])),len=Math.hypot(...n)||1;return{v,n:n.map(a=>a/len)}})}));
 let canExplode=parts.length>1&&meshes.some(p=>p.explode.some(n=>n));
-// Reserve space for both endpoints once. A fixed camera scale makes separation
-// a translation only, so parts never appear to shrink as the slider moves.
-let fit=1;
-if(canExplode)for(const p of parts)for(const v of p.vertices){
-const q=v.map((n,i)=>(n-center[i])/radius),offset=p.explode||[0,0,0];
-fit=Math.max(fit,Math.hypot(...q),Math.hypot(...q.map((n,i)=>n+offset[i])));
+// Frame the assembled model. Keep that center and scale as parts slide,
+// even when the separated parts move outside the viewport.
+let fit=1e-6;
+for(const p of parts)for(const v of p.vertices){
+const q=v.map((n,i)=>(n-center[i])/radius);
+fit=Math.max(fit,Math.hypot(...q));
 }
 // Weld coincident STL vertices for adjacency; draw boundaries and sharp creases,
 // never coplanar triangle diagonals or the facets of a smooth curve.
@@ -100,10 +100,10 @@ for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{[yaw,pitc
 slider.oninput=()=>{explosion=Number(slider.value)/100;slider.style.setProperty('--fill',slider.value+'%');slider.setAttribute('aria-valuetext',explosion?slider.value+'% separated':'Assembled');dismissHint();schedule()};
 document.getElementById('reset').onclick=()=>{[yaw,pitch]=views.iso;zoom=1;explosion=0;pan=[0,0];slider.value=0;slider.style.setProperty('--fill','0%');slider.setAttribute('aria-valuetext','Assembled');active('iso');schedule()};
 canvas.onpointerdown=e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);dismissHint();if(pointers.size===2){const p=[...pointers.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}};
-canvas.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const p=[...pointers.values()],distance=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch>1)zoom=Math.max(.35,Math.min(4,zoom*distance/pinch));pinch=distance}else if(e.shiftKey){pan[0]+=e.clientX-last[0];pan[1]-=e.clientY-last[1]}else{yaw-=(e.clientX-last[0])*.007;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-last[1])*.007));active('')}schedule()};
+canvas.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const p=[...pointers.values()],distance=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch>1)zoom=Math.max(.35,Math.min(8,zoom*distance/pinch));pinch=distance}else if(e.shiftKey){pan[0]+=e.clientX-last[0];pan[1]-=e.clientY-last[1]}else{yaw-=(e.clientX-last[0])*.007;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-last[1])*.007));active('')}schedule()};
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);pinch=0});
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));dismissHint();schedule()},{passive:false});
-canvas.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.1;if(e.key==='ArrowRight')yaw+=.1;if(e.key==='ArrowUp')pitch=Math.min(Math.PI/2,pitch+.1);if(e.key==='ArrowDown')pitch=Math.max(-Math.PI/2,pitch-.1);if(e.key==='+'||e.key==='=')zoom=Math.min(4,zoom*1.1);if(e.key==='-')zoom=Math.max(.35,zoom/1.1);active('');dismissHint();schedule()};
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(8,zoom*Math.exp(-e.deltaY*.001)));dismissHint();schedule()},{passive:false});
+canvas.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.1;if(e.key==='ArrowRight')yaw+=.1;if(e.key==='ArrowUp')pitch=Math.min(Math.PI/2,pitch+.1);if(e.key==='ArrowDown')pitch=Math.max(-Math.PI/2,pitch-.1);if(e.key==='+'||e.key==='=')zoom=Math.min(8,zoom*1.1);if(e.key==='-')zoom=Math.max(.35,zoom/1.1);active('');dismissHint();schedule()};
 new ResizeObserver(schedule).observe(canvas);schedule();
 }
 try{start()}catch(e){const error=document.getElementById('error');error.textContent=e.message;error.hidden=false;document.querySelector('.dock').hidden=true}
