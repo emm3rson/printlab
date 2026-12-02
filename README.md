@@ -2,6 +2,10 @@
 
 Printlab brings structure to the way you make printable 3D models with a coding agent. Describe what you need, work through the design with your agent, and review the model in a shared viewer before exporting it for your slicer.
 
+![Printlab viewer showing the Mechanical Christmas Tree above its exposed gearbox](docs/images/mechanical-christmas-tree.png)
+
+*The Mechanical Christmas Tree in Printlab. A hand-driven gearbox turns the four tiers.*
+
 It gives each model a place for its requirements, reference files, and editable source. The same tools build and check models across projects, and the viewer reloads as the agent makes changes. This makes it easier to revisit a design, spot problems, and iterate without starting a new workflow for every model.
 
 You can still use tools such as Blender or CadQuery when they suit the design. Printlab provides the surrounding workflow: project structure, validation, preview, and an explicit review before export. Its checks help catch geometry and declared size issues, but they do not replace your judgment or a slicer.
@@ -39,6 +43,13 @@ You can also create and preview a project yourself:
 ```
 
 Open the URL returned by `dev`. The local preview server can watch multiple projects; use `.\printlab.ps1 dev --status` to see them and `.\printlab.ps1 dev --stop` to stop it.
+
+## More examples
+
+| Sliding-lid toolbox | Custom grid bins |
+| --- | --- |
+| ![Toolbox in Printlab with the lid slid partway along its rails](docs/images/sliding-lid-toolbox.jpg) | ![Four storage bins in the Printlab viewer, spaced apart to show their individual shapes](docs/images/custom-grid-bins.jpg) |
+| A 180 mm toolbox with thinner walls away from the lid tracks. The viewer shows how the lid slides out along the rails. | Four bins in three sizes, designed to fit a custom 60 mm grid. The viewer shows how the bins sit next to one another. |
 
 ## Projects and printer settings
 
