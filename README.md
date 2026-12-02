@@ -27,7 +27,9 @@ The setup script installs the project's Python version and dependencies into thi
 4. Inspect the model in the viewer, including its different views and exploded assembly view when applicable. Once you are satisfied, choose STL or 3MF and click **Approve & export**. Changes after approval require a fresh review.
 5. Open the exported files in your slicer, choose your printer and material settings, and check the result before printing.
 
-The included [3d-print-optimize skill](.agents/skills/3d-print-optimize/SKILL.md) guides the agent to consider filament and print time alongside the part's intended use, fit, and appearance.
+The design guidelines help your agent consider material, print time, and the part's intended use as you work through the design. If you want a closer look at filament use or print time, ask your agent to use the optimization skill. [Design guidelines](docs/design-guidelines.md) · [3d-print-optimize skill](.agents/skills/3d-print-optimize/SKILL.md)
+
+For a moving assembly, ask your agent to use the motion skill. It can check how your mechanism moves at a series of positions and show those positions in the viewer. If you want your agent to arrange parts for printing, ask it to use the plate preparation skill. After reviewing the layout, choose 3MF to export a file for each plate. [3d-print-motion skill](.agents/skills/3d-print-motion/SKILL.md) · [prepare-print-plates skill](.agents/skills/prepare-print-plates/SKILL.md)
 
 You can also create and preview a project yourself:
 

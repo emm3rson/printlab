@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib,re,zipfile,xml.etree.ElementTree as ET
 from pathlib import Path
 import numpy as np,trimesh,lib3mf
-from .geometry import mesh
+from .geometry import mesh, print_plates
 NS='http://schemas.microsoft.com/3dmanufacturing/core/2015/02'
 ET.register_namespace('',NS)
 def tag(parent,name,attrs=None,text=None):
@@ -20,7 +20,28 @@ def strict_read(path, expected_bounds=None):
         if not np.allclose([list(bounds.MinCoordinate),list(bounds.MaxCoordinate)],expected_bounds,atol=1e-5):raise ValueError('3MF bounds changed on export')
     return count
 
-def export_3mf(data,path):
+def plate_paths(data, path):
+    path = Path(path)
+    return [
+        (plate, path.with_stem(f"{path.stem}-{plate['name']}"))
+        for plate in print_plates(data)
+    ] or [(None, path)]
+
+
+def export_3mf(data, path):
+    rows = []
+    for plate, output in plate_paths(data, path):
+        if plate is None:
+            rows.extend(_export_3mf(data, output))
+        else:
+            objects = set(plate['objects'])
+            parts = [part for part in data['parts'] if part['object'] in objects]
+            title = f"{data['title']} ({plate['name']})"
+            rows.extend(_export_3mf({'title': title, 'parts': parts}, output, (*plate['origin'], 0)))
+    return rows
+
+
+def _export_3mf(data, path, origin=(0, 0, 0)):
     model=ET.Element(f'{{{NS}}}model',{'unit':'millimeter','{http://www.w3.org/XML/1998/namespace}lang':'en-US'})
     tag(model,'metadata',{'name':'Application'},'Printlab')
     tag(model,'metadata',{'name':'Title'},data.get('title','Model'))
@@ -35,7 +56,7 @@ def export_3mf(data,path):
         geo=tag(obj,'mesh');vertices=tag(geo,'vertices');faces=tag(geo,'triangles')
         # Serialize at float32 precision as used by STL and common slicers.
         m=mesh(part)
-        for v in m.vertices:tag(vertices,'vertex',dict(zip(('x','y','z'),map(lambda n:format(float(n),'.12g'),v))))
+        for v in m.vertices - origin:tag(vertices,'vertex',dict(zip(('x','y','z'),map(lambda n:format(float(n),'.12g'),v))))
         for a,b,c in m.faces:tag(faces,'triangle',{'v1':str(a),'v2':str(b),'v3':str(c)})
     build=tag(model,'build');first_group_id=len(data['parts'])+2
     def metadata(parent,k,v):ET.SubElement(parent,'metadata',{'key':k,'value':str(v)})
@@ -55,7 +76,7 @@ def export_3mf(data,path):
         z.writestr('3D/3dmodel.model',ET.tostring(model,encoding='utf-8',xml_declaration=True))
         z.writestr('Metadata/model_settings.config',ET.tostring(config,encoding='utf-8',xml_declaration=True))
     expected=np.vstack([mesh(p).bounds for p in data['parts']])
-    bounds=np.array([expected.min(0),expected.max(0)])
+    bounds=np.array([expected.min(0),expected.max(0)]) - origin
     if strict_read(path,bounds)!=len(data['parts']):raise ValueError('3MF mesh count changed on export')
     return [{'file':str(path),'objects':len(groups),'parts':len(data['parts'])}]
 

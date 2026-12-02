@@ -5,6 +5,8 @@ from hashlib import sha256
 from pathlib import Path
 from .geometry import REPO,viewer,read,write,project,source_hash,digest,snapshot,materialize,validate,printer_profile
 
+VIEWER_VERSION=2
+
 STARTER='''import trimesh
 from printlab.modeling import part
 
@@ -42,7 +44,7 @@ def main():
     group=p.add_mutually_exclusive_group()
     group.add_argument('--status',action='store_true')
     group.add_argument('--stop',action='store_true')
-    for name in ['build','preview','approve','export','clean']:
+    for name in ['build','preview','motion','approve','export','clean']:
         p=sub.add_parser(name);p.add_argument('project',type=Path)
         if name=='build':p.add_argument('--manifest',type=Path)
         if name=='preview':p.add_argument('--view',choices=['top','underside','front','right','perspective'],default='perspective')
@@ -95,6 +97,13 @@ def main():
                 write(work/'assembly.json',data)
                 write(work/'state.json',{'source':before,'geometry':digest(data)})
                 result={'built':str(p),'parts':len(data['parts']),'size_mm':report['size_mm']}
+            elif args.command=='motion':
+                from .motion import run
+                result=run(p)
+                record=p/'work/preview-state.json'
+                # Upgrade a saved viewer only when this project requests motion.
+                if record.is_file() and read(record).get('viewer_version', 0) < VIEWER_VERSION:
+                    preview(p,snapshot(p)[0])
             else:
                 data,state=snapshot(p)
                 if args.command=='preview':
@@ -122,7 +131,8 @@ def preview(p,data,view='perspective'):
     (out/'review.tmp.png').replace(out/'review.png')
     (out/'viewer.tmp.html').replace(out/'viewer.html')
     _,state=snapshot(p)
-    write(p/'work/preview-state.json',{'state':state,'viewer_sha256':sha256((out/'viewer.html').read_bytes()).hexdigest()})
+    write(p/'work/preview-state.json',{'state':state,'viewer_version':VIEWER_VERSION,
+                                    'viewer_sha256':sha256((out/'viewer.html').read_bytes()).hexdigest()})
     return {'viewer':str(out/'viewer.html'),'fallback':str(out/'review.png'),'view':view}
 
 if __name__=='__main__':sys.exit(main())

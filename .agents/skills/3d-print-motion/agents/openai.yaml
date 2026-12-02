@@ -1,0 +1,6 @@
+interface:
+  display_name: "3D Print Motion"
+  short_description: "Check how a printable mechanism moves and replay its tested poses"
+  default_prompt: "Use $3d-print-motion to check this printable mechanism and show its motion in Printlab."
+policy:
+  allow_implicit_invocation: false

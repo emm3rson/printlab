@@ -28,6 +28,37 @@ def test_independent_assembly_and_quantities(tmp_path):
         root=ET.fromstring(z.read('3D/3dmodel.model'))
         assert len(root.findall('.//{*}build/{*}item'))==2
 
+def test_print_plates_export_separately_at_local_coordinates(tmp_path):
+    data = {
+        'title': 'Color plates',
+        'parts': [
+            part('First', box(move=(15, 15, 2.5)), group='First', color='#FFFFFF'),
+            part('Second', box(move=(215, 15, 2.5)), group='Second', color='#000000'),
+            part('Third', box(move=(240, 20, 2.5)), group='Third', color='#000000'),
+        ],
+        'plates': [
+            {'name': 'white', 'origin': [0, 0], 'objects': ['First']},
+            {'name': 'black', 'origin': [200, 0], 'objects': ['Second', 'Third']},
+        ],
+    }
+    assert validate(data)['ok']
+    rows = export_3mf(data, tmp_path / 'model.3mf')
+    assert [(Path(row['file']).name, row['objects']) for row in rows] == [
+        ('model-white.3mf', 1), ('model-black.3mf', 2),
+    ]
+    with zipfile.ZipFile(rows[1]['file']) as archive:
+        model = ET.fromstring(archive.read('3D/3dmodel.model'))
+        assert model.find('.//{*}base').get('displaycolor') == '#000000FF'
+        vertices = model.findall('.//{*}vertex')
+        x = [float(vertex.get('x')) for vertex in vertices]
+        assert (min(x), max(x)) == (10, 45)
+    data['plates'][1]['origin'] = [220, 0]
+    assert not validate(data)['ok']
+    data['plates'][1]['objects'].append('First')
+    with pytest.raises(ValueError, match='multiple print plates'):
+        validate(data)
+
+
 def test_embedded_regions_and_named_materials(tmp_path):
     black=box((4,4,.8),(0,0,.4));white=trimesh.boolean.difference([box((12,12,2.2),(0,0,1.1)),black],engine='manifold')
     data={'title':'Inlay','parts':[part('Inlay',black,color='#000000'),part('Backing',white,color='#FFFFFF')],'checks':{'intersections':True,'union_shells':1}}

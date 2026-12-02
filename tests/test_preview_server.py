@@ -7,6 +7,7 @@ import pytest
 
 from printlab.cli import STARTER
 from printlab.geometry import read, snapshot, write
+from printlab.motion import run as run_motion, validate_cases
 from printlab.preview_server import PreviewServer, dev, health, request, signature
 
 
@@ -165,6 +166,57 @@ def test_watcher_ignores_generated_files(tmp_path):
     assert signature(p) == before
     write(p / 'inputs/reference.json', {'editable': True})
     assert signature(p) != before
+
+
+def test_motion_is_on_demand_advisory_and_bound_to_current_snapshot(server):
+    p = model(server.root, 'mechanism')
+    (p / 'mechanism.py').write_text('''
+def check(assembly):
+    name = assembly['parts'][0]['name']
+    return [{'label': 'Travel', 'driver': 'Input', 'unit': 'mm',
+             'poses': [{'input': 0, 'parts': {}},
+                       {'input': 1, 'parts': {name: [1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0]}}],
+             'checks': [{'label': 'Clearance', 'passed': False, 'detail': 'Hits stop', 'sample': 1}]}]
+''')
+    prefix = '/projects/mechanism/'
+    initial = dev(p, server.server_port, root=server.root)
+    assert initial['ready'] and 'motion' not in initial
+    assert not (p / 'work/motion.json').exists()
+    revision = initial['revision']
+    approved = request(server.server_port, prefix + 'approve-export', {'revision': revision, 'format': 'stl'})
+    assert approved['approved']
+
+    report = run_motion(p)
+    assert report['passed'] is False and report['cases'][0]['samples'] == 2
+    state = request(server.server_port, prefix + 'status')
+    result = request(server.server_port, prefix + 'motion')
+    assert state['ready'] and state['approved'] and state['revision'] == revision
+    assert result['version'] == state['motion'] and result['revision'] == revision
+    assert result['cases'][0]['checks'][0]['sample'] == 1
+    assert result['state'] == snapshot(p)[1]
+    assert run_motion(p) == report
+
+    write(p / 'spec.json', {'title': 'Revised', 'size_mm': [20, 10, 4]})
+    assert 'motion' not in wait_state(server, 'mechanism', 'ready', revision)
+    with pytest.raises(HTTPError) as err:
+        request(server.server_port, prefix + 'motion')
+    assert err.value.code == 404
+    assert run_motion(p)['passed'] is False
+    assert request(server.server_port, prefix + 'motion')['revision'] != revision
+
+
+@pytest.mark.parametrize(('part', 'xx', 'message'), [
+    ('Missing', 1, 'part names'),
+    ('Body', -1, 'proper rotations'),
+    ('Body', 2, 'proper rotations'),
+])
+def test_motion_rejects_invalid_pose(part, xx, message):
+    cases = [{'label': 'Travel', 'driver': 'Input', 'unit': 'mm',
+              'poses': [{'input': 0, 'parts': {}},
+                        {'input': 1, 'parts': {part: [xx, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0]}}],
+              'checks': [{'label': 'Clearance', 'passed': True, 'detail': 'Clear'}]}]
+    with pytest.raises(ValueError, match=message):
+        validate_cases(cases, {'Body'})
 
 
 def test_stop_then_restart_on_same_port(server):

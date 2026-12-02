@@ -42,6 +42,27 @@
   status.hidden = true;
   document.body.append(result, status);
   let busy = false, ready = false, shownExport = '';
+  let motionVersion = null;
+
+  function setMotion(result) {
+    motionVersion = result?.version ?? null;
+    document.dispatchEvent(new CustomEvent('printlab-motion', {detail:result}));
+  }
+
+  async function refreshMotion(state) {
+    const version = state.ready ? state.motion ?? null : null;
+    if (version === motionVersion) return;
+    if (motionVersion) setMotion(null);
+    if (!version) return;
+    try {
+      const response = await fetch('motion', {cache:'no-store'});
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.revision === revision && result.version === version) setMotion(result);
+    } catch {
+      // A transient motion fetch can retry on the next poll without affecting review.
+    }
+  }
 
   function dismissControl() {
     const close = document.createElement('button');
@@ -131,9 +152,13 @@
       if (!response.ok) throw new Error();
       const state = await response.json();
       if (state.ready && state.revision !== revision) { location.reload(); return; }
-      if (!busy) render(state);
+      if (!busy) {
+        render(state);
+        await refreshMotion(state);
+      }
     } catch {
       ready = false;
+      if (motionVersion) setMotion(null);
       shownExport = '';
       button.disabled = format.disabled = true;
       result.hidden = true;

@@ -13,6 +13,35 @@
 @media(max-width:420px){.dock{gap:6px}.view-button{padding:5px 6px}.view-button svg{width:16px;height:16px}.explode{gap:6px;padding:0}.explode input{width:40px}}
 .gizmo{position:absolute;right:24px;bottom:24px;width:84px;height:84px;pointer-events:none;z-index:2}.gizmo line{stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.gizmo text{fill:currentColor;font-size:10px;font-weight:600;text-anchor:middle;dominant-baseline:central}.gizmo .axis-label{fill:var(--paper)}
 @media(max-width:600px){.gizmo{right:12px;bottom:80px;width:72px;height:72px}}
+.motion-panel{position:absolute;top:50%;right:30px;transform:translateY(-50%);width:314px;max-height:48dvh;overflow:auto;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:3px;box-shadow:0 4px 14px #00000009;backdrop-filter:blur(16px);font-size:12px;line-height:1.45}
+.motion-header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 15px;border-bottom:1px solid var(--line)}
+.motion-header h2{font-size:13px;font-weight:600;margin:0 auto 0 0}
+.motion-header .icon-button{width:30px;height:30px;font-size:18px;line-height:1}
+.motion-header select{appearance:none;max-width:55%;min-width:0;border:1px solid transparent;border-radius:2px;color:inherit;font:inherit;padding:5px 23px 5px 7px;text-overflow:ellipsis;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 4.5 3.5 3 3.5-3' fill='none' stroke='%23666' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/12px}
+.motion-header select:hover{background-color:var(--paper)}
+#motion-case-name{max-width:55%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#555}
+@media(forced-colors:active){.motion-header select{appearance:auto;background-image:none;padding-right:5px}}
+.motion-body{padding:12px 15px 14px}
+.motion-readout,.motion-playback{display:flex;align-items:center;gap:10px}
+#motion-driver{margin-right:auto;color:#555;overflow-wrap:anywhere}#motion-position{font-size:20px;line-height:1.2;font-weight:550;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.motion-playback{margin:9px 0 5px}
+#motion-play,#motion-checks button{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:2px;background:var(--paper)}
+#motion-play{min-width:52px;background:var(--accent);color:#fff;border-color:var(--accent)}#motion-play:hover{background:#444}
+#motion-scrub{appearance:none;min-width:0;flex:1;height:28px;margin:0;background:transparent;cursor:pointer;--fill:0%}
+#motion-scrub::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,#333 0 var(--fill),var(--line) var(--fill) 100%)}
+#motion-scrub::-webkit-slider-thumb{appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:#222;border:2px solid #fff;box-shadow:0 0 0 1px #888}
+#motion-scrub::-moz-range-track{height:3px;background:var(--line)}#motion-scrub::-moz-range-progress{height:3px;background:#333}#motion-scrub::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#222;border:2px solid #fff}
+#motion-summary{margin:0;color:#555;text-align:right;font-variant-numeric:tabular-nums}
+.motion-report{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.motion-report summary{width:max-content;cursor:pointer;color:#555}.motion-report summary:hover{color:var(--ink)}
+.motion-report[data-failed=true] summary,.motion-check[data-failed=true] strong{color:#8b3930}
+#motion-checks{padding:0;margin:0;list-style:none}
+.motion-check{padding-top:8px;overflow-wrap:anywhere}
+.motion-check strong{font-weight:600}.motion-check p{margin:2px 0 0;color:#555}
+#motion-checks button{margin-top:6px}#motion-checks button:hover{background:#eee}
+#motion-toggle{padding-inline:6px}#motion-toggle[data-failed=true]:not([aria-pressed=true]){color:#8b3930}
+@media(max-width:1100px){.motion-panel{top:auto;bottom:83px;right:auto;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px))}}
+@media(max-width:600px){.motion-panel{bottom:66px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -22,6 +51,26 @@
 <header class="header"><div class="identity"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/></svg><h1 id="title"></h1></div><button id="info" class="icon-button" aria-label="Model details" title="Model details" aria-expanded="false" aria-controls="details"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25"/><path d="M12 11v5m0-8v.1"/></svg></button></header>
 <section id="details" class="panel" hidden aria-label="Model details"><h2>Model details</h2><dl id="specs"></dl></section>
 <div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+<section class="motion-panel" id="motion-panel" aria-labelledby="motion-title" hidden>
+  <div class="motion-header">
+    <h2 id="motion-title">Motion</h2>
+    <select id="motion-case" aria-label="Motion condition" hidden></select>
+    <span id="motion-case-name" hidden></span>
+    <button type="button" class="icon-button" id="motion-close" aria-label="Close motion" title="Close motion">×</button>
+  </div>
+  <div class="motion-body">
+    <div class="motion-readout"><span id="motion-driver"></span><output id="motion-position" for="motion-scrub" aria-live="off"></output></div>
+    <div class="motion-playback">
+      <button type="button" id="motion-play">Play</button>
+      <input type="range" id="motion-scrub" aria-label="Checked pose" min="0" value="0">
+    </div>
+    <p id="motion-summary"></p>
+    <details class="motion-report" id="motion-report">
+      <summary id="motion-report-title">Checks</summary>
+      <ul id="motion-checks"></ul>
+    </details>
+  </div>
+</section>
 <svg id="gizmo" class="gizmo" viewBox="0 0 84 84" role="img" aria-label="Model orientation: X, Y, Z axes" hidden><circle cx="42" cy="42" r="2" fill="#999"/><g id="gizmoAxes"></g></svg>
 <nav class="dock" aria-label="Model controls"><div class="views" aria-label="Views"><button class="view-button" data-view="iso" aria-pressed="true" title="Isometric view" aria-label="Isometric view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Iso</span></button><button class="view-button" data-view="top" aria-pressed="false" title="Top view" aria-label="Top view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M4.5 8h15"/></svg><span>Top</span></button><button class="view-button" data-view="side" aria-pressed="false" title="Side view" aria-label="Side view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M8 4.5v15"/></svg><span>Side</span></button><button class="view-button" data-view="bottom" aria-pressed="false" title="Bottom view" aria-label="Bottom view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/><path d="M4.5 16h15"/></svg><span>Bottom</span></button></div><div class="divider"></div><div class="explode" id="explodeControl"><label for="explode">Explode</label><input id="explode" type="range" min="0" max="100" value="0" aria-valuetext="Assembled"></div><div class="divider" id="explodeDivider"></div><button id="reset" class="icon-button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7.2M4 4v6h6"/></svg></button></nav>
 <div class="error" id="error" hidden role="alert"></div>
@@ -46,8 +95,8 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1]
 const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
 for(const p of parts)for(const v of p.vertices)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i])}
 const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)),1e-6);
-const meshes=parts.map(p=>({color:p.color||[.72,.72,.72],explode:p.explode||[0,0,0],triangles:p.faces.map(f=>{const v=f.map(i=>p.vertices[i].map((n,j)=>(n-center[j])/radius)),n=cross(v[1].map((a,i)=>a-v[0][i]),v[2].map((a,i)=>a-v[0][i])),len=Math.hypot(...n)||1;return{v,n:n.map(a=>a/len)}})}));
-let canExplode=parts.length>1&&meshes.some(p=>p.explode.some(n=>n));
+const meshes=parts.map(p=>({name:p.name,color:p.color||[.72,.72,.72],explode:p.explode||[0,0,0],triangles:p.faces.map(f=>{const v=f.map(i=>p.vertices[i].map((n,j)=>(n-center[j])/radius)),n=cross(v[1].map((a,i)=>a-v[0][i]),v[2].map((a,i)=>a-v[0][i])),len=Math.hypot(...n)||1;return{v,n:n.map(a=>a/len)}})}));
+const canExplode=parts.length>1&&meshes.some(p=>p.explode.some(n=>n));
 // Frame the assembled model. Keep that center and scale as parts slide,
 // even when the separated parts move outside the viewport.
 let fit=1e-6;
@@ -72,6 +121,13 @@ const pb=gl.createBuffer(),cb=gl.createBuffer(),pl=gl.getAttribLocation(program,
 const views={iso:[-Math.PI/4,Math.atan(1/Math.sqrt(2))],top:[-Math.PI/2,Math.PI/2],side:[-Math.PI/2,0],bottom:[-Math.PI/2,-Math.PI/2]};
 let [yaw,pitch]=views.iso;let zoom=1,explosion=0,pan=[0,0],frame=0;const pointers=new Map();let pinch=0;
 const slider=document.getElementById('explode'),hint=document.getElementById('hint');
+const motionToggle=document.createElement('button');
+motionToggle.type='button';motionToggle.id='motion-toggle';motionToggle.className='view-button';motionToggle.hidden=true;
+motionToggle.setAttribute('aria-controls','motion-panel');motionToggle.setAttribute('aria-pressed','false');
+document.querySelector('.dock').append(motionToggle);
+const motionPanel=document.getElementById('motion-panel'),motionCase=document.getElementById('motion-case');
+const motionPlay=document.getElementById('motion-play'),motionScrub=document.getElementById('motion-scrub');
+let motionResult=null,selectedCase=null,movingParts=null,motionTimer=null;
 const gizmo=document.getElementById('gizmo'),gizmoAxes=document.getElementById('gizmoAxes');
 const axes=['X','Y','Z'].map((label,i)=>{const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.style.color=['#ae6868','#6b916e','#6689ae'][i];group.innerHTML='<line x1="42" y1="42"/><circle class="axis-label" r="8"/><text>'+label+'</text>';gizmoAxes.append(group);return{group,i}});
 function drawGizmo(view,right,up){
@@ -82,23 +138,128 @@ gizmo.removeAttribute('hidden');
 function dismissHint(){hint.classList.add('dismissed')}
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 function active(name){for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name))}
+function stopMotion(){
+  if(motionTimer!==null)clearTimeout(motionTimer);
+  motionTimer=null;motionPlay.textContent='Play';
+}
+function showPose(index){
+  const pose=selectedCase.poses[index];
+  movingParts=pose.parts;
+  motionScrub.value=index;
+  const value=motionValue(pose.input);
+  motionScrub.style.setProperty('--fill',`${100*index/(selectedCase.poses.length-1)}%`);
+  document.getElementById('motion-position').textContent=value;
+  motionScrub.setAttribute('aria-valuetext',`${selectedCase.driver} ${value}. Checked pose ${index+1} of ${selectedCase.poses.length}`);
+  schedule();
+}
+function motionValue(input){
+  return `${input}${selectedCase.unit==='°'?'':' '}${selectedCase.unit}`;
+}
+function selectMotionCase(index){
+  stopMotion();selectedCase=motionResult.cases[index];
+  motionCase.value=index;
+  motionScrub.max=selectedCase.poses.length-1;
+  const failed=selectedCase.checks.filter(check=>!check.passed);
+  const first=selectedCase.poses[0].input,last=selectedCase.poses.at(-1).input;
+  document.getElementById('motion-driver').textContent=selectedCase.driver;
+  document.getElementById('motion-summary').textContent=`${motionValue(first)} to ${motionValue(last)} · ${selectedCase.poses.length} checked poses`;
+  const report=document.getElementById('motion-report');
+  report.open=failed.length>0;
+  report.dataset.failed=String(report.open);
+  document.getElementById('motion-report-title').textContent=report.open?`Checks · ${failed.length} failed`:'Checks';
+  const checks=document.getElementById('motion-checks');
+  checks.replaceChildren();
+  for(const check of selectedCase.checks){
+    const row=document.createElement('li');
+    row.className='motion-check';
+    row.dataset.failed=String(!check.passed);
+    const label=document.createElement('strong'), detail=document.createElement('p');
+    label.textContent=check.passed?check.label:`${check.label} · Failed`;
+    detail.textContent=check.detail;
+    row.append(label,detail);
+    if(!check.passed&&check.sample!==undefined){
+      const jump=document.createElement('button');
+      jump.type='button';jump.textContent='Jump to failure';
+      jump.onclick=()=>{stopMotion();showPose(check.sample)};
+      row.append(jump);
+    }
+    checks.append(row);
+  }
+  showPose(failed.find(check=>check.sample!==undefined)?.sample??0);
+}
+function toggleMotion(open){
+  stopMotion();motionPanel.hidden=!open;
+  motionToggle.setAttribute('aria-pressed',String(open));
+  for(const id of ['explodeControl','explodeDivider'])document.getElementById(id).hidden=open||!canExplode;
+  if(open){
+    const failedCase=motionResult.cases.findIndex(entry=>entry.checks.some(check=>!check.passed));
+    selectMotionCase(Math.max(0,failedCase));dismissHint();
+  }else{
+    movingParts=null;schedule();
+  }
+}
+motionToggle.onclick=()=>toggleMotion(motionPanel.hidden);
+document.getElementById('motion-close').onclick=()=>{toggleMotion(false);motionToggle.focus()};
+motionCase.onchange=()=>selectMotionCase(Number(motionCase.value));
+motionScrub.oninput=()=>{stopMotion();showPose(Number(motionScrub.value))};
+motionPlay.onclick=()=>{
+  if(motionTimer!==null){stopMotion();return}
+  if(Number(motionScrub.value)===Number(motionScrub.max))showPose(0);
+  const advance=()=>{
+    const next=Number(motionScrub.value)+1;
+    showPose(next);
+    if(next===Number(motionScrub.max))stopMotion();
+    else motionTimer=setTimeout(advance,90);
+  };
+  motionPlay.textContent='Pause';motionTimer=setTimeout(advance,90);
+};
+document.addEventListener('printlab-motion',event=>{
+  if(!motionPanel.hidden)toggleMotion(false);
+  motionResult=event.detail;
+  motionToggle.hidden=!motionResult;
+  if(!motionResult)return;
+  motionToggle.dataset.failed=String(!motionResult.passed);
+  motionToggle.textContent=motionResult.passed?'Motion':'Motion · Failed';
+  motionCase.hidden=motionResult.cases.length<2;
+  const caseName=document.getElementById('motion-case-name');
+  caseName.hidden=!motionCase.hidden;
+  caseName.title=caseName.textContent=motionResult.cases[0].label;
+  motionCase.replaceChildren(...motionResult.cases.map((entry,index)=>{
+    const option=document.createElement('option');
+    option.textContent=entry.label;option.value=index;return option;
+  }));
+});
 function draw(){
 const {width:w,height:h}=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(!cw||!ch)return;
 if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 const view=[Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)],right=[-Math.sin(yaw),Math.cos(yaw),0],up=cross(view,right),scale=Math.min(w*.51,h*.46)*zoom/fit,light=[-.3,-.4,pitch>=0?.86:-.86],positions=[],colors=[];
-for(const p of meshes){const shift=p.explode.map(n=>n*explosion);for(const t of p.triangles){const intensity=.62+.38*Math.max(0,dot(t.n,light)),color=p.color.map(v=>Math.min(1,v*intensity+.035));for(const v of t.v){const q=v.map((n,i)=>n+shift[i]);positions.push(2*(dot(q,right)*scale+pan[0])/w,2*(dot(q,up)*scale+pan[1]+12)/h,-dot(q,view)/8);colors.push(...color)}}}
+const projections=meshes.map(p=>{
+  const matrix=movingParts&&Object.hasOwn(movingParts,p.name)?movingParts[p.name]:null;
+  const shift=movingParts?[0,0,0]:p.explode.map(n=>n*explosion);
+  let basis=[right,up,view,light];
+  if(matrix){
+    const rows=[matrix.slice(0,3),matrix.slice(4,7),matrix.slice(8,11)];
+    for(let i=0;i<3;i++)shift[i]=(dot(rows[i],center)+matrix[4*i+3]-center[i])/radius;
+    // Rotate the camera basis inversely so a vertex needs just three dot products.
+    basis=basis.map(v=>[0,1,2].map(i=>rows[0][i]*v[0]+rows[1][i]*v[1]+rows[2][i]*v[2]));
+  }
+  const [r,u,d,l]=basis;
+  const x=dot(shift,right)+pan[0]/scale,y=dot(shift,up)+(pan[1]+12)/scale,z=dot(shift,view);
+  return {light:l,vertex:v=>positions.push(2*scale*(dot(v,r)+x)/w,2*scale*(dot(v,u)+y)/h,-(dot(v,d)+z)/8)};
+});
+meshes.forEach((p,i)=>{const projection=projections[i];for(const t of p.triangles){const intensity=.62+.38*Math.max(0,dot(t.n,projection.light)),color=p.color.map(v=>Math.min(1,v*intensity+.035));for(const v of t.v){projection.vertex(v);colors.push(...color)}}});
 function render(mode){gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(pl,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,cb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(colors),gl.DYNAMIC_DRAW);gl.vertexAttribPointer(cl,3,gl.FLOAT,false,0,0);gl.drawArrays(mode,0,positions.length/3)}
 // Offset faces slightly so their own edges remain visible without z-fighting.
 // Depth testing still hides edges behind walls and assembled parts.
 gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);render(gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);
 positions.length=0;colors.length=0;
-for(const p of meshes){const shift=p.explode.map(n=>n*explosion),color=p.color.map(v=>v*.76);for(const e of p.edges)for(const v of [e.a,e.b]){const q=v.map((n,i)=>n+shift[i]);positions.push(2*(dot(q,right)*scale+pan[0])/w,2*(dot(q,up)*scale+pan[1]+12)/h,-dot(q,view)/8);colors.push(...color)}}
+meshes.forEach((p,i)=>{const color=p.color.map(v=>v*.76);for(const e of p.edges){projections[i].vertex(e.a);projections[i].vertex(e.b);colors.push(...color,...color)}});
 render(gl.LINES);
 drawGizmo(view,right,up);
 }
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{[yaw,pitch]=views[b.dataset.view];pan=[0,0];active(b.dataset.view);dismissHint();schedule()};
 slider.oninput=()=>{explosion=Number(slider.value)/100;slider.style.setProperty('--fill',slider.value+'%');slider.setAttribute('aria-valuetext',explosion?slider.value+'% separated':'Assembled');dismissHint();schedule()};
-document.getElementById('reset').onclick=()=>{[yaw,pitch]=views.iso;zoom=1;explosion=0;pan=[0,0];slider.value=0;slider.style.setProperty('--fill','0%');slider.setAttribute('aria-valuetext','Assembled');active('iso');schedule()};
+document.getElementById('reset').onclick=()=>{[yaw,pitch]=views.iso;zoom=1;explosion=0;pan=[0,0];slider.value=0;slider.style.setProperty('--fill','0%');slider.setAttribute('aria-valuetext','Assembled');if(!motionPanel.hidden){stopMotion();showPose(0)}active('iso');schedule()};
 canvas.onpointerdown=e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);dismissHint();if(pointers.size===2){const p=[...pointers.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}};
 canvas.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const p=[...pointers.values()],distance=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch>1)zoom=Math.max(.35,Math.min(8,zoom*distance/pinch));pinch=distance}else if(e.shiftKey){pan[0]+=e.clientX-last[0];pan[1]-=e.clientY-last[1]}else{yaw-=(e.clientX-last[0])*.007;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-last[1])*.007));active('')}schedule()};
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);pinch=0});

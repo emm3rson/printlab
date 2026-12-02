@@ -45,12 +45,15 @@ def approve_export(p, revision, format):
     report = validate(data)
     if not report['ok']:
         raise ValueError('; '.join(report['errors']))
+    from .exporting import export_stl, export_3mf, plate_paths
     previous = export_receipt(p, state, revision)
-    named_currently = previous and all(
-        row['name'] == p.name + '.3mf' if format == '3mf'
-        else row['name'].startswith(p.name + '-')
-        for row in previous['files']
-    )
+    named_currently = False
+    if previous and previous['format'] == format:
+        names = {row['name'] for row in previous['files']}
+        if format == '3mf':
+            named_currently = names == {path.name for _, path in plate_paths(data, p.name + '.3mf')}
+        else:
+            named_currently = all(name.startswith(p.name + '-') for name in names)
     if previous and previous['format'] == format and named_currently:
         try:
             for row in previous['files']:download_file(p, previous, row['name'])
@@ -59,7 +62,6 @@ def approve_export(p, revision, format):
             pass
     # This function is called only for the user's explicit approval action.
     write(p / 'work/approval.json', state)
-    from .exporting import export_stl, export_3mf
     with TemporaryDirectory(prefix='export-', dir=p / 'work') as folder:
         folder = Path(folder)
         rows = export_stl(data, folder, p.name) if format == 'stl' else export_3mf(data, folder / (p.name + '.3mf'))

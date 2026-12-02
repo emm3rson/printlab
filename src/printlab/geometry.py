@@ -1,6 +1,6 @@
 """Geometry snapshots and validation independent of the modeling engine."""
 from __future__ import annotations
-import hashlib,json,importlib.util,os
+import hashlib,json,importlib.util,os,re
 from pathlib import Path
 import numpy as np
 import trimesh
@@ -67,6 +67,30 @@ def printer_profile(reference=None):
         raise ValueError('Printer brim_allowance_mm must be finite and nonnegative')
     return profile
 
+def print_plates(data):
+    plates = data.get('plates')
+    if plates is None:
+        return []
+    if not isinstance(plates, list) or not plates:
+        raise ValueError('plates must be a nonempty list')
+    names, objects = set(), set()
+    for plate in plates:
+        name = plate['name']
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name) or name in names:
+            raise ValueError('Print plate names must be unique lowercase slugs')
+        names.add(name)
+        viewer.vector(plate['origin'], 'plate origin', size=2)
+        members = plate['objects']
+        if not isinstance(members, list) or not members:
+            raise ValueError(f'{name}: plate must contain at least one object')
+        for member in members:
+            if member in objects:
+                raise ValueError(f'{member}: object assigned to multiple print plates')
+            objects.add(member)
+    if objects != {part['object'] for part in data['parts']}:
+        raise ValueError('Assign every printable object to exactly one print plate')
+    return plates
+
 def validate(data):
     errors=[];rows=[];meshes=[];groups={}
     profile=printer_profile(data.get('profile'))
@@ -85,6 +109,11 @@ def validate(data):
         extents[:2]+=2*margin
         if np.any(extents>bed+1e-5): errors.append(name+': exceeds printer dimensions with brim allowance')
         if bounds[:,2].min() < -1e-5: errors.append(name+': geometry extends below Z=0')
+    for plate in print_plates(data):
+        origin = np.array(plate['origin'])
+        bounds = np.vstack([m.bounds[:, :2] for name in plate['objects'] for m in groups[name]])
+        if np.any(bounds.min(0) - origin < margin - 1e-5) or np.any(bounds.max(0) - origin > bed[:2] - margin + 1e-5):
+            errors.append(plate['name'] + ': plate layout exceeds bed with brim allowance')
     checks=data.get('checks',{})
     if 'expected_size_mm' in checks and not np.allclose(size,checks['expected_size_mm'],rtol=0,atol=.01): errors.append('Overall dimensions differ from expected_size_mm')
     overlaps=[]

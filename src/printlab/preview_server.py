@@ -17,6 +17,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from .geometry import REPO, digest, project, read, snapshot, source_files
+from .motion import current_result
 from .review import approve_export, download_file, export_receipt, reviewed_snapshot
 
 
@@ -88,6 +89,9 @@ class PreviewServer(ThreadingHTTPServer):
             }
             if ready:
                 result['summary'] = summary(entry['path'])
+                motion, _ = current_result(entry['path'], entry['snapshot'])
+                if motion:
+                    result['motion'] = motion
             if receipt:
                 result['export'] = {'format': receipt['format'], 'files': [
                     {k: v for k, v in f.items() if k != 'sha256'} | {'url': f"exports/{f['name']}"}
@@ -234,7 +238,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
                 projects = [self.server.state(slug) for slug in self.server.projects]
             self.send(self.server.identity() | {'projects': projects})
             return
-        match = re.fullmatch(r'/projects/([a-z0-9]+(?:-[a-z0-9]+)*)/(|viewer.html|review.png|status|exports/[a-z0-9][a-z0-9.-]*)', path)
+        match = re.fullmatch(r'/projects/([a-z0-9]+(?:-[a-z0-9]+)*)/(|viewer.html|review.png|status|motion|exports/[a-z0-9][a-z0-9.-]*)', path)
         if not match or match[1] not in self.server.projects:
             self.send_error(404)
             return
@@ -242,6 +246,15 @@ class PreviewHandler(BaseHTTPRequestHandler):
         state = self.server.state(slug)
         if artifact == 'status':
             self.send(state)
+            return
+        if artifact == 'motion':
+            with self.server.lock:
+                entry = self.server.projects[slug]
+                version, result = current_result(entry['path'], entry['snapshot']) if state.get('motion') else (None, None)
+                if version is None or version != state['motion']:
+                    self.send({'error': 'No motion result for the current preview.'}, code=404)
+                    return
+            self.send(result | {'version': version, 'revision': state['revision']})
             return
         if artifact.startswith('exports/'):
             try:
